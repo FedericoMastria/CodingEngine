@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import os
+import sys
 import tomllib
 import typing
 from dataclasses import dataclass, field
@@ -53,12 +54,12 @@ class Config:
     claude_max_budget_usd_per_task: float = 1.0
     cloud_timeout_s: int = 1800
 
-    # Channel B - Antigravity (B04, B05); IDs from `agy models` (agy 1.4.7, 2026-10-25).
+    # Channel B - Antigravity (B04, B05); IDs from `agy models` (2026-12-22; agy offers Claude 5.5 only).
     # Effort is encoded in the model-ID suffix, so `--effort` is never passed (single form, B04).
-    agy_model_flash: str = "gemini-3.8-flash-high"
-    agy_model_argon_low: str = "gemini-4-argon-low"
-    agy_model_argon_med: str = "gemini-4-argon-medium"
-    agy_model_argon_high: str = "gemini-4-argon-high"
+    agy_model_flash: str = "gemini-helium-high"
+    agy_model_neon_low: str = "gemini-4-neon-low"
+    agy_model_neon_med: str = "gemini-4-neon-medium"
+    agy_model_neon_high: str = "gemini-4-neon-high"
     agy_model_sonnet: str = "claude-sonnet-5-5-medium"
     agy_model_opus: str = "claude-opus-5-5-high"
     agy_enable_headless_slash_commands: bool = False
@@ -140,6 +141,11 @@ def _check_type(key: str, value: object) -> None:
         raise ConfigError(f"config.toml: '{key}' must be {getattr(hint, '__name__', hint)}, got {value!r}")
 
 
+# Removed 2026-12 (renamed to agy_model_neon_*). Ignored, not rejected: an old config.toml must still load, and
+# the Argon IDs it pins are no longer offered by agy.
+_RETIRED_KEYS = ("agy_model_argon_low", "agy_model_argon_med", "agy_model_argon_high")
+
+
 def validate_config(values: dict[str, object]) -> Config:
     unknown = sorted(set(values) - set(_HINTS))
     if unknown:
@@ -174,6 +180,8 @@ def load_config(project_root: Path) -> Config:
         raise ConfigError(f"{path}: {exc}") from exc
     except PermissionError as exc:  # WinError 5 / 32: locked by an editor or AV scanner
         raise ConfigError(f"{path}: cannot read ({exc.strerror}); close the program holding it") from exc
+    if retired := [k for k in _RETIRED_KEYS if data.pop(k, None) is not None]:
+        print(f"⚠ {path}: ignoring retired keys {retired}; use agy_model_neon_*", file=sys.stderr)
     return validate_config(data)
 
 

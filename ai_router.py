@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sync-claude", type=float, metavar="USD",
                    help="with --usage: set Channel A spend to what the interactive claude /usage shows")
     p.add_argument("--b-cooldown", nargs=2, metavar=("BUCKET", "MINUTES"),
-                   help="with --usage: mark an agy bucket (gemini|argon|claude_gpt) exhausted; 0 clears")
+                   help="with --usage: mark an agy bucket (gemini|claude_gpt) exhausted; 0 clears")
     p.add_argument("--refresh", action="store_true",
                    help="with --usage: open agy (no prompt, no tokens) so its status line reports real quotas")
     p.add_argument("--install-hooks", action="store_true",

@@ -49,9 +49,7 @@ WSL_CWD = HOME / ".ai_agy_cwd"
 def bucket_for_model(model: str) -> str:
     """Channel B quota buckets of the Gemini Pro plan (§7.A.2)."""
     m = model.lower()
-    if m.startswith(("claude-", "gpt-")):
-        return "claude_gpt"
-    return "argon" if "argon" in m else "gemini"
+    return "claude_gpt" if m.startswith(("claude-", "gpt-")) else "gemini"
 
 
 @dataclass(slots=True)

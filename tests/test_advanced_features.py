@@ -152,10 +152,10 @@ class TestCreditManager(TempWorkspace):
         self.assertAlmostEqual(self.cm.usage_report()["channel_a"]["by_model"]["sync"]["cost_usd"], 4.35)
         with self.assertRaises(CreditError):
             self.cm.sync_claude_spent(-1)
-        self.cm.mark_b_cooldown("argon", "manual", 90)
-        self.assertFalse(self.cm.channel_b_ready("argon"))
-        self.cm.mark_b_cooldown("argon", "manual", 0)
-        self.assertTrue(self.cm.channel_b_ready("argon"))
+        self.cm.mark_b_cooldown("gemini", "manual", 90)
+        self.assertFalse(self.cm.channel_b_ready("gemini"))
+        self.cm.mark_b_cooldown("gemini", "manual", 0)
+        self.assertTrue(self.cm.channel_b_ready("gemini"))
 
     def test_ledger_is_capped(self) -> None:
         from ai_core import credit
@@ -270,8 +270,8 @@ class TestAntigravityAdapter(unittest.TestCase):
     def test_buckets(self) -> None:
         self.assertEqual(bucket_for_model("claude-opus-5-5-high"), "claude_gpt")
         self.assertEqual(bucket_for_model("gpt-oss-120b-medium"), "claude_gpt")
-        self.assertEqual(bucket_for_model("gemini-4-argon-low"), "argon")
-        self.assertEqual(bucket_for_model("gemini-3.8-flash-medium"), "gemini")
+        self.assertEqual(bucket_for_model("gemini-4-neon-low"), "gemini")
+        self.assertEqual(bucket_for_model("gemini-helium-high"), "gemini")
 
     def test_cloud_sanitization_prefixes(self) -> None:
         env = {"CLAUDE_CONFIG_DIR": "x", "GOOGLE_CLOUD_PROJECT": "y", "AWS_SECRET_ACCESS_KEY": "z", "PATH": "p"}
@@ -721,7 +721,7 @@ class TestRunner(TempWorkspace):
 
 
 class TestRouterPhase2(TempWorkspace):
-    UP = router.Channels("available", frozenset({"gemini", "argon", "claude_gpt"}))
+    UP = router.Channels("available", frozenset({"gemini", "claude_gpt"}))
 
     def setUp(self) -> None:
         super().setUp()
@@ -921,8 +921,8 @@ class TestRouterPhase2(TempWorkspace):
 
     def test_wide_hard_task_skips_flash(self) -> None:
         hard = router.Routing(3, 3, True, False, "refactor", [], None, "ollama")
-        no_argon = router.Channels("available", frozenset({"gemini", "claude_gpt"}))
-        d = router.decide(self.cfg, hard, 1000, False, no_argon)
+        no_gemini = router.Channels("available", frozenset({"claude_gpt"}))
+        d = router.decide(self.cfg, hard, 1000, False, no_gemini)
         self.assertEqual((d.channel, d.model), ("agy", self.cfg.agy_model_sonnet))  # Claude bucket, not Flash
 
     def test_tsc_errors_are_comparable_failure_ids(self) -> None:
@@ -1124,7 +1124,7 @@ class TestRouterPhase2(TempWorkspace):
         # Same session, but its channel is now in cooldown: rotate with injected history (Q03).
         session_channel = decision.channel
         down = router.Channels("exhausted", frozenset()) if session_channel == "claude" else \
-            router.Channels("available", frozenset({"gemini", "argon"}))
+            router.Channels("available", frozenset({"gemini"}))
         bb["pending_sessions"][task_id].update(status="needs_clarification", pending_question="Postgres or SQLite?")
         save_blackboard(self.ws, bb)
         with mock.patch.object(router, "compute_channels", return_value=down), \
@@ -1352,12 +1352,23 @@ class TestRealUsage(TempWorkspace):
     def test_real_agy_windows_gate_channel_b_buckets(self) -> None:
         self.shift_agy_resets(1)
         self.capture("agy", self.agy_data)
-        self.assertIn("gemini-argon-wtu-weekly 2.6% left", self.cm.channel_b_block("argon"))
+        # the fixture's retired Argon window (2.6% left) no longer gates anything
         self.assertTrue(self.cm.channel_b_ready("gemini"))
         self.assertTrue(self.cm.channel_b_ready("claude_gpt"))
+        self.agy_data["quota"]["gemini-weekly"]["remaining_fraction"] = 0.02
+        self.capture("agy", self.agy_data)
+        self.assertIn("gemini-weekly 2.0% left", self.cm.channel_b_block("gemini"))
         self.shift_agy_resets(-1)  # windows already reset: the old snapshot must not block anything
         self.capture("agy", self.agy_data)
-        self.assertTrue(self.cm.channel_b_ready("argon"))
+        self.assertTrue(self.cm.channel_b_ready("gemini"))
+
+    def test_state_saved_with_the_retired_argon_bucket(self) -> None:
+        self.cm.record_b_usage("argon", 500, "gemini-4-argon-low")
+        self.cm.mark_b_cooldown("argon", "manual", 90)
+        rep = self.cm.usage_report()
+        self.assertNotIn("argon", rep["channel_b"])
+        self.assertEqual(rep["channel_b"]["gemini"]["tokens_7d"], 500)
+        self.assertIsNone(rep["channel_b"]["gemini"]["blocked"])
 
     def test_claude_status_line_and_rate_limit_event(self) -> None:
         soon = int((datetime.now(UTC) + timedelta(hours=2)).timestamp())
@@ -1424,11 +1435,11 @@ class TestRealUsage(TempWorkspace):
                             done=lambda o: "_OK" in strip_ansi(o).split("echo PTY_", 1)[-1])
         self.assertIn(f"PTY_{os.environ['COMPUTERNAME']}_OK", strip_ansi(out), "typed input was executed")
 
-    def test_routing_uses_flash_when_argon_is_exhausted(self) -> None:
+    def test_wide_task_goes_to_claude_when_gemini_is_exhausted(self) -> None:
         wide = router.Routing(3, 2, True, False, "refactor", [], None, "ollama")
-        no_argon = router.Channels("available", frozenset({"gemini", "claude_gpt"}))
-        d = router.decide(CFG, wide, 1000, False, no_argon)
-        self.assertEqual((d.channel, d.model), ("agy", CFG.agy_model_flash))
+        no_gemini = router.Channels("available", frozenset({"claude_gpt"}))
+        d = router.decide(CFG, wide, 1000, False, no_gemini)
+        self.assertEqual(d.channel, "claude")
 
     def test_usage_report_shows_real_windows(self) -> None:
         self.shift_agy_resets(1)
@@ -1436,7 +1447,7 @@ class TestRealUsage(TempWorkspace):
         rep = self.cm.usage_report()
         self.assertEqual(rep["real"]["agy"]["plan"], "Google AI Pro")
         self.assertEqual(len(rep["real"]["agy"]["windows"]), 5)
-        self.assertIn("2.6% left", rep["channel_b"]["argon"]["blocked"])
+        self.assertNotIn("argon", rep["channel_b"])
         self.assertIsNone(rep["channel_b"]["gemini"]["blocked"])
         with silenced():
             self.assertEqual(router.show_usage(CFG), ExitCode.OK)
