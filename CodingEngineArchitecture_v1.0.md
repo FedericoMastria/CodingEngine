@@ -182,9 +182,9 @@ Validated with anti-traversal rules and parent-directory existence checks.
 1. **Local Tier-0 (Qwen 35B MoE):**
    - Selected when: `--offline` is set, OR ($\le 3$ target files, `needs_repo_search == false`, `reasoning_depth <= 2`, and $\le 26	ext{k}$ input tokens).
    - Adaptive routing skips local execution if recent success rate on this task type is below 40%.
-2. **Channel B (Antigravity — Gemini Pro / Argon):**
+2. **Channel B (Antigravity — Gemini Pro / Gemini 4 Neon):**
    - High volume, broad context (>26k tokens), or large multi-file refactoring (>3 files).
-   - Higher reasoning depth ($\ge 3$) routes to Argon or Claude on Channel B.
+   - Higher reasoning depth ($\ge 3$) routes to Neon or Claude on Channel B.
 3. **Channel A (Claude Code CLI — Pro Subscription):**
    - Reserved for Haiku (`depth == 1`), architectural cross-reviews, or failovers when Channel B is on cooldown.
 
@@ -228,7 +228,7 @@ Validated with anti-traversal rules and parent-directory existence checks.
 ## 7. Economic Model, Rate Limits, and Session Rotation
 
 - **Claude Pro (Channel A):** Monitored via the 5-hour and 7-day rate-limit windows (`rate_limit_event` stream telemetry and statusline captures). Usage $\ge 85\%$ triggers `exhausted` state.
-- **Antigravity (Channel B):** Quotas tracked across `Gemini Models`, `Claude and GPT models`, and `Gemini Argon` via zero-cost statusline hooks.
+- **Antigravity (Channel B):** Quotas tracked across `Gemini Models`, `Claude and GPT models`, and the heavy Gemini tier (internal bucket `argon`: Gemini 4 Neon; `agy usage` shows no separate window for it, so it is gated by the `gemini-argon-wtu-weekly`, `gemini-5h` and `gemini-weekly` windows when the status line reports them, plus cooldowns) via zero-cost statusline hooks.
 - **Controlled Rotation (`Q03`):** If a session in progress (`ai -c`) encounters a cooldown on its primary channel, it smoothly rotates to the available alternate channel, re-injecting the blackboard and recent diffs.
 
 ---

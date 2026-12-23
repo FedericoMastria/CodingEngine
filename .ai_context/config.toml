@@ -19,18 +19,18 @@ claude_credit_cycle_day = 1
 claude_credit_reserve_pct = 15
 claude_allow_usage_credits = false         # FIXED: true makes the orchestrator refuse Channel A
 claude_use_advisor_on_depth_3 = false
-claude_model_haiku = "haiku"               # -> claude-haiku-5-5 (smoke test §12.1)
-claude_model_sonnet = "sonnet"             # -> claude-sonnet-5-5
-claude_model_opus = "opus"                 # -> claude-opus-5-5 (always asks for confirmation)
+claude_model_haiku = "haiku"               # alias -> latest Haiku (5.5) (smoke test §12.1)
+claude_model_sonnet = "sonnet"             # alias -> latest Sonnet (5.6)
+claude_model_opus = "opus"                 # alias -> latest Opus (5.6) (always asks for confirmation)
 claude_max_budget_usd_per_task = 1.0       # passed as --max-budget-usd on every call
 cloud_timeout_s = 1800
 
 # --- Channel B: Antigravity / Gemini Pro (B04, B05) - Phase 2 -------------------
 # Fill from the real `agy` output of smoke test §12.1 step 2/4.
-agy_model_flash = "gemini-3.8-flash-high"
-agy_model_argon_low = "gemini-4-argon-low"
-agy_model_argon_med = "gemini-4-argon-medium"
-agy_model_argon_high = "gemini-4-argon-high"
+agy_model_flash = "gemini-helium-high"
+agy_model_argon_low = "gemini-4-neon-low"
+agy_model_argon_med = "gemini-4-neon-medium"
+agy_model_argon_high = "gemini-4-neon-high"
 agy_model_sonnet = "claude-sonnet-5-5-medium"
 agy_model_opus = "claude-opus-5-5-high"
 agy_enable_headless_slash_commands = false

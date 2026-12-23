@@ -51,7 +51,8 @@ def bucket_for_model(model: str) -> str:
     m = model.lower()
     if m.startswith(("claude-", "gpt-")):
         return "claude_gpt"
-    return "argon" if "argon" in m else "gemini"
+    # "argon" is the heavy-Gemini bucket: Argon (gemini-4-argon-*) before 2026-12, Neon (gemini-4-neon-*) now (agy usage lists no separate window)
+    return "argon" if m.startswith("gemini") and any(t in m for t in ("argon", "neon")) else "gemini"
 
 
 @dataclass(slots=True)

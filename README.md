@@ -16,7 +16,7 @@ It routes software engineering tasks seamlessly between a local **Tier-0 local m
 - **Local-First Tier-0 Routing:** Conversational queries, fast edits, and small refactors run locally on GPU with zero latency and zero cost.
 - **Dual-Channel Cloud Orchestration:**
   - **Channel A:** Claude Code CLI (`claude.exe`) for deep reasoning and architectural decisions.
-  - **Channel B:** Antigravity CLI (`agy.exe`) for Gemini Pro, Argon, and Claude models.
+  - **Channel B:** Antigravity CLI (`agy.exe`) for Gemini Pro (Gemini 4) and Claude models.
 - **Strict Budget & Quota Tracking:** Real-time 5h and 7d quota monitoring via ConPTY statusLine hooks; dynamic failover and cooldown rotation.
 - **Deterministic Verification Engine:** Automated multi-level verification (L1 syntax, L2 typecheck/build, L3 targeted tests) with pre-task baseline diffing.
 - **Non-Negotiable Safety Invariants:** Sandboxed checkpoints stored outside the workspace, safe selective undo, and environment scrubbing.

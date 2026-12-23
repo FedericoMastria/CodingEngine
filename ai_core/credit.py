@@ -31,7 +31,7 @@ LIMITED_AT_OR_BELOW_PCT = 35.0
 AGY_BUCKET_WINDOWS: dict[str, tuple[str, ...]] = {
     "claude_gpt": ("3p-5h", "3p-weekly"),
     "gemini": ("gemini-5h", "gemini-weekly"),
-    "argon": ("gemini-argon-wtu-weekly", "gemini-5h"),
+    "argon": ("gemini-argon-wtu-weekly", "gemini-5h", "gemini-weekly"),
 }
 _LOCK_WAIT_S = 10.0
 _LOCK_STALE_S = 30.0  # every transaction is a few ms; an older lock belongs to a dead process

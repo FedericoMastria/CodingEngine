@@ -53,12 +53,12 @@ class Config:
     claude_max_budget_usd_per_task: float = 1.0
     cloud_timeout_s: int = 1800
 
-    # Channel B - Antigravity (B04, B05); IDs from `agy models` (agy 1.4.7, 2026-10-25).
+    # Channel B - Antigravity (B04, B05); IDs from `agy models` (2026-12-22; agy offers Claude 5.5 only).
     # Effort is encoded in the model-ID suffix, so `--effort` is never passed (single form, B04).
-    agy_model_flash: str = "gemini-3.8-flash-high"
-    agy_model_argon_low: str = "gemini-4-argon-low"
-    agy_model_argon_med: str = "gemini-4-argon-medium"
-    agy_model_argon_high: str = "gemini-4-argon-high"
+    agy_model_flash: str = "gemini-helium-high"
+    agy_model_argon_low: str = "gemini-4-neon-low"
+    agy_model_argon_med: str = "gemini-4-neon-medium"
+    agy_model_argon_high: str = "gemini-4-neon-high"
     agy_model_sonnet: str = "claude-sonnet-5-5-medium"
     agy_model_opus: str = "claude-opus-5-5-high"
     agy_enable_headless_slash_commands: bool = False
