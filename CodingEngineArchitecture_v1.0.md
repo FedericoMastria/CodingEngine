@@ -228,7 +228,7 @@ Validated with anti-traversal rules and parent-directory existence checks.
 ## 7. Economic Model, Rate Limits, and Session Rotation
 
 - **Claude Pro (Channel A):** Monitored via the 5-hour and 7-day rate-limit windows (`rate_limit_event` stream telemetry and statusline captures). Usage $\ge 85\%$ triggers `exhausted` state.
-- **Antigravity (Channel B):** Quotas tracked across `Gemini Models`, `Claude and GPT models`, and the heavy Gemini tier (internal bucket `argon`: Gemini 4 Neon; `agy usage` shows no separate window for it, so it is gated by the `gemini-argon-wtu-weekly`, `gemini-5h` and `gemini-weekly` windows when the status line reports them, plus cooldowns) via zero-cost statusline hooks.
+- **Antigravity (Channel B):** Quotas tracked across `Gemini Models` (bucket `gemini`, shared by Neon and Helium) and `Claude and GPT models` (bucket `claude_gpt`) via zero-cost statusline hooks.
 - **Controlled Rotation (`Q03`):** If a session in progress (`ai -c`) encounters a cooldown on its primary channel, it smoothly rotates to the available alternate channel, re-injecting the blackboard and recent diffs.
 
 ---

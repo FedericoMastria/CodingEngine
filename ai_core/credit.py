@@ -31,7 +31,6 @@ LIMITED_AT_OR_BELOW_PCT = 35.0
 AGY_BUCKET_WINDOWS: dict[str, tuple[str, ...]] = {
     "claude_gpt": ("3p-5h", "3p-weekly"),
     "gemini": ("gemini-5h", "gemini-weekly"),
-    "argon": ("gemini-argon-wtu-weekly", "gemini-5h", "gemini-weekly"),
 }
 _LOCK_WAIT_S = 10.0
 _LOCK_STALE_S = 30.0  # every transaction is a few ms; an older lock belongs to a dead process
@@ -86,6 +85,16 @@ def _ledger(data: dict[str, Any], **entry: Any) -> None:
     log = data.setdefault("ledger", [])
     log.append({"at": datetime.now(UTC).isoformat(timespec="seconds"), **entry})
     del log[:-LEDGER_KEEP]
+
+
+def _fold_retired_bucket(data: dict[str, Any]) -> None:
+    """State saved before 2026-12 had a separate "argon" bucket: its usage counts as "gemini" now and its
+    cooldown is dropped with the limit it tracked."""
+    if isinstance(data.get("channel_b"), dict):
+        data["channel_b"].pop("argon", None)
+    for entry in data.get("ledger") or []:
+        if isinstance(entry, dict) and entry.get("bucket") == "argon":
+            entry["bucket"] = "gemini"
 
 
 def parse_reset_minutes(text: str) -> int | None:
@@ -153,6 +162,7 @@ class CreditManager:
     def _transaction(self) -> Iterator[dict[str, Any]]:
         with self._locked():
             data = self._load()
+            _fold_retired_bucket(data)
             yield data
             self.path.parent.mkdir(parents=True, exist_ok=True)
             write_json_atomic(self.path, data)

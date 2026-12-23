@@ -49,10 +49,7 @@ WSL_CWD = HOME / ".ai_agy_cwd"
 def bucket_for_model(model: str) -> str:
     """Channel B quota buckets of the Gemini Pro plan (§7.A.2)."""
     m = model.lower()
-    if m.startswith(("claude-", "gpt-")):
-        return "claude_gpt"
-    # "argon" is the heavy-Gemini bucket: Argon (gemini-4-argon-*) before 2026-12, Neon (gemini-4-neon-*) now (agy usage lists no separate window)
-    return "argon" if m.startswith("gemini") and any(t in m for t in ("argon", "neon")) else "gemini"
+    return "claude_gpt" if m.startswith(("claude-", "gpt-")) else "gemini"
 
 
 @dataclass(slots=True)

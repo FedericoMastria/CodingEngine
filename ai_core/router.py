@@ -40,7 +40,7 @@ from ai_core.checkpoint import (
     write_bytes_atomic,
 )
 from ai_core.config import CONTEXT_DIR_NAME, HOME, PROFILE_PATH, Config, ensure_context_dir
-from ai_core.credit import AVAILABLE, EXHAUSTED, LIMITED, CreditError, CreditManager
+from ai_core.credit import AGY_BUCKET_WINDOWS, AVAILABLE, EXHAUSTED, LIMITED, CreditError, CreditManager
 from ai_core.patcher import OutsideTargetError, PatchError, apply_blocks, parse_blocks, apply_small_file_fallback
 from ai_core.repomap import build_repo_map
 from ai_core.security import (
@@ -601,8 +601,8 @@ def claude_tier(cfg: Config, model: str) -> str:
 def agy_model_for_depth(cfg: Config, depth: int, *, claude_family: bool) -> str:
     if claude_family:  # "Claude and GPT models" bucket of the Gemini Pro plan
         return cfg.agy_model_opus if depth == 4 else cfg.agy_model_sonnet
-    return {1: cfg.agy_model_flash, 2: cfg.agy_model_argon_low, 3: cfg.agy_model_argon_med}.get(
-        depth, cfg.agy_model_argon_high)
+    return {1: cfg.agy_model_flash, 2: cfg.agy_model_neon_low, 3: cfg.agy_model_neon_med}.get(
+        depth, cfg.agy_model_neon_high)
 
 
 _warned: set[str] = set()
@@ -635,7 +635,7 @@ def compute_channels(cfg: Config, credit: CreditManager | None, root: Path | Non
             a_state = EXHAUSTED
     buckets: set[str] = set()
     if shutil.which("agy"):
-        models = (cfg.agy_model_flash, cfg.agy_model_argon_low, cfg.agy_model_argon_med, cfg.agy_model_argon_high,
+        models = (cfg.agy_model_flash, cfg.agy_model_neon_low, cfg.agy_model_neon_med, cfg.agy_model_neon_high,
                   cfg.agy_model_sonnet, cfg.agy_model_opus)
         for bucket in {bucket_for_model(m) for m in models if m}:
             try:
@@ -708,7 +708,7 @@ def decide(cfg: Config, routing: Routing, tokens: int, offline: bool, channels: 
                  cfg.claude_model_sonnet if depth >= 2 else cfg.claude_model_haiku)
             return Decision("claude", m, f"--channel {forced_channel}: forced Channel A")
         if fc in ("agy", "antigravity", "gemini"):
-            m = cfg.agy_model_argon_med if depth >= 3 else cfg.agy_model_flash
+            m = cfg.agy_model_neon_med if depth >= 3 else cfg.agy_model_flash
             return Decision("agy", m, f"--channel {forced_channel}: forced Channel B")
         if fc == "local":
             return Decision("local", cfg.ollama_model, f"--channel {forced_channel}: forced Tier-0 local")
@@ -731,14 +731,10 @@ def decide(cfg: Config, routing: Routing, tokens: int, offline: bool, channels: 
     gemini = Decision("agy", agy_model_for_depth(cfg, depth, claude_family=False), "Channel B (Gemini)")
     claude_b = Decision("agy", agy_model_for_depth(cfg, depth, claude_family=True), "Channel B (Claude bucket)")
     claude_a = Decision("claude", claude_model_for_depth(cfg, depth), "Channel A (Claude Pro credit)")
-    flash = Decision("agy", cfg.agy_model_flash, "Channel B (Gemini Flash, Argon unavailable)")
     if routing.files_scope == 3 or n > 3 or tokens > cfg.local_max_input_tokens or routing.task_type in WIDE_TASK_TYPES:
-        # volume / multi-file / wide context -> Gemini first; Flash before the scarce Channel A,
-        # except for hard work (depth >= 3, e.g. redesigns), where Flash is too weak: Claude instead
-        if depth >= 3:
-            candidates = [gemini, claude_b, claude_a]
-        else:
-            candidates = [gemini, claude_a] if gemini.model == flash.model else [gemini, flash, claude_a]
+        # volume / multi-file / wide context -> Gemini first. All Gemini models share one quota, so there is no
+        # second Gemini to fall back on; hard work (depth >= 3) tries the Claude bucket before Channel A
+        candidates = [gemini, claude_b, claude_a] if depth >= 3 else [gemini, claude_a]
     elif depth == 1:
         candidates = [claude_a, gemini]  # Haiku lives only on Channel A and costs almost nothing
     else:
@@ -1957,8 +1953,8 @@ def show_usage(cfg: Config, *, as_json: bool = False, sync_claude: float | None 
             print(f"✔ Channel A counter synced: ${previous:.4f} → ${sync_claude:.4f}", file=sys.stderr)
         if b_cooldown is not None:
             bucket, minutes = b_cooldown
-            if bucket not in ("gemini", "argon", "claude_gpt"):
-                raise CreditError(f"unknown bucket {bucket!r} (gemini | argon | claude_gpt)")
+            if bucket not in ("gemini", "claude_gpt"):
+                raise CreditError(f"unknown bucket {bucket!r} (gemini | claude_gpt)")
             if minutes < 0:
                 raise CreditError(f"implausible cooldown {minutes} min (0 clears it)")
             until = credit.mark_b_cooldown(bucket, "set manually from agy /usage", minutes)
@@ -1993,9 +1989,10 @@ def show_usage(cfg: Config, *, as_json: bool = False, sync_claude: float | None 
     if not rc["windows"]:
         print(_dim("    (none yet: filled by the next claude dispatch or interactive Claude Code session)"))
     plan = f", {ra['plan']}" if ra["plan"] else ""
+    routed = {name for names in AGY_BUCKET_WINDOWS.values() for name in names}
     print(_section("Antigravity quotas") + _dim(f"  {age(ra['captured_at'])}{plan}"))
     windows([(n, 100 - w["remaining_pct"], when(w["resets_at"]),
-              _red("  ⛔ blocks routing") if w["remaining_pct"] <= cfg.agy_min_remaining_pct else "")
+              _red("  ⛔ blocks routing") if n in routed and w["remaining_pct"] <= cfg.agy_min_remaining_pct else "")
              for n, w in sorted(ra["windows"].items())])
     if not ra["windows"]:
         print(_dim("    (none yet: ai --usage --refresh)"))

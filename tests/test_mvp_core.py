@@ -757,7 +757,7 @@ class TestRouterAndCli(TempWorkspace):
 
     def test_decision_matrix(self) -> None:
         from ai_core import router
-        all_up = router.Channels("available", frozenset({"gemini", "argon", "claude_gpt"}))
+        all_up = router.Channels("available", frozenset({"gemini", "claude_gpt"}))
         one = [self.ws / "a.py"]
         local = router.Routing(1, 2, False, False, "debug", one, None, "ollama")
 
@@ -776,14 +776,14 @@ class TestRouterAndCli(TempWorkspace):
         search = dataclasses.replace(local, target_files=[], reasoning_depth=1, needs_repo_search=True)
         self.assertEqual(pick(search), ("claude", "haiku"))
         # Wide / multi-file / large context -> Gemini on Channel B.
-        self.assertEqual(pick(local, 30000), ("agy", CFG.agy_model_argon_low))
+        self.assertEqual(pick(local, 30000), ("agy", CFG.agy_model_neon_low))
         self.assertEqual(pick(dataclasses.replace(local, task_type="docs", reasoning_depth=3)),
-                         ("agy", CFG.agy_model_argon_med))
+                         ("agy", CFG.agy_model_neon_med))
         # Channel B bucket cooling down -> Channel A takes Sonnet/Opus (Q03).
-        b_down = router.Channels("available", frozenset({"gemini", "argon"}))
+        b_down = router.Channels("available", frozenset({"gemini"}))
         self.assertEqual(pick(dataclasses.replace(local, reasoning_depth=3), ch=b_down), ("claude", "sonnet"))
         # Channel A exhausted -> Haiku task falls to Gemini Flash; everything down -> forced Tier-0 or none.
-        a_down = router.Channels("exhausted", frozenset({"gemini", "argon", "claude_gpt"}))
+        a_down = router.Channels("exhausted", frozenset({"gemini", "claude_gpt"}))
         self.assertEqual(pick(search, ch=a_down), ("agy", CFG.agy_model_flash))
         none = router.Channels("exhausted", frozenset())
         self.assertEqual(pick(dataclasses.replace(local, reasoning_depth=3), ch=none), ("local", CFG.ollama_model))
@@ -831,6 +831,13 @@ class TestConfig(TempWorkspace):
 
     def test_missing_file_gives_defaults(self) -> None:
         self.assertEqual(load_config(self.ws), Config())
+
+    def test_retired_argon_keys_are_ignored_not_rejected(self) -> None:
+        (self.ws / ".ai_context").mkdir(exist_ok=True)
+        (self.ws / ".ai_context" / "config.toml").write_text('agy_model_argon_low = "gemini-4-argon-low"\n', encoding="utf-8")
+        with mock.patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(load_config(self.ws), Config())
+        self.assertIn("agy_model_argon_low", err.getvalue())
 
     def test_rejects_unknown_keys_wrong_types_and_enums(self) -> None:
         for bad in ({"olama_model": "x"}, {"secret_scanner_enabled": 1}, {"ollama_num_ctx": True},

@@ -28,9 +28,9 @@ cloud_timeout_s = 1800
 # --- Channel B: Antigravity / Gemini Pro (B04, B05) - Phase 2 -------------------
 # Fill from the real `agy` output of smoke test §12.1 step 2/4.
 agy_model_flash = "gemini-helium-high"
-agy_model_argon_low = "gemini-4-neon-low"
-agy_model_argon_med = "gemini-4-neon-medium"
-agy_model_argon_high = "gemini-4-neon-high"
+agy_model_neon_low = "gemini-4-neon-low"
+agy_model_neon_med = "gemini-4-neon-medium"
+agy_model_neon_high = "gemini-4-neon-high"
 agy_model_sonnet = "claude-sonnet-5-5-medium"
 agy_model_opus = "claude-opus-5-5-high"
 agy_enable_headless_slash_commands = false
